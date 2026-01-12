@@ -1,0 +1,140 @@
+[gd_scene load_steps=5 format=3 uid="uid://bflightgame"]
+
+[ext_resource type="Script" path="res://scripts/game_manager.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/plane_controller.gd" id="2_plane"]
+[ext_resource type="Script" path="res://scripts/camera_controller.gd" id="3_camera"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.2, 0.4, 0.8, 1)
+sky_horizon_color = Color(0.6, 0.7, 0.9, 1)
+ground_bottom_color = Color(0.1, 0.2, 0.1, 1)
+ground_horizon_color = Color(0.3, 0.4, 0.3, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.85, 0.9, 1)
+ambient_light_energy = 0.5
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(2000, 2000)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.2, 0.5, 0.2, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(2000, 1, 2000)
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(1.5, 0.8, 5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plane"]
+albedo_color = Color(0.8, 0.1, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wings"]
+size = Vector3(8, 0.1, 1.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wings"]
+albedo_color = Color(0.7, 0.1, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tail"]
+size = Vector3(2, 0.1, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vstab"]
+size = Vector3(0.1, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_plane"]
+size = Vector3(8, 1, 5)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 50, 0)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+
+[node name="GroundCollider" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("BoxShape3D_ground")
+
+[node name="Plane" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 50, 0)
+script = ExtResource("2_plane")
+
+[node name="PlaneMesh" type="MeshInstance3D" parent="Plane"]
+mesh = SubResource("BoxMesh_body")
+surface_material_override/0 = SubResource("StandardMaterial3D_plane")
+
+[node name="Wings" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
+mesh = SubResource("BoxMesh_wings")
+surface_material_override/0 = SubResource("StandardMaterial3D_wings")
+
+[node name="Tail" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.2)
+mesh = SubResource("BoxMesh_tail")
+surface_material_override/0 = SubResource("StandardMaterial3D_wings")
+
+[node name="VStab" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 2.2)
+mesh = SubResource("BoxMesh_vstab")
+surface_material_override/0 = SubResource("StandardMaterial3D_wings")
+
+[node name="PlaneCollider" type="CollisionShape3D" parent="Plane"]
+shape = SubResource("BoxShape3D_plane")
+
+[node name="CameraPivot" type="Node3D" parent="Plane"]
+
+[node name="Camera3D" type="Camera3D" parent="Plane/CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.17, 0, -0.17, 0.98, 0, 3, 10)
+script = ExtResource("3_camera")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="SpeedLabel" type="Label" parent="UI/HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 200.0
+offset_bottom = 50.0
+text = "Speed: 0 km/h"
+
+[node name="AltitudeLabel" type="Label" parent="UI/HUD"]
+offset_left = 20.0
+offset_top = 50.0
+offset_right = 200.0
+offset_bottom = 80.0
+text = "Altitude: 0 m"
+
+[node name="ThrottleLabel" type="Label" parent="UI/HUD"]
+offset_left = 20.0
+offset_top = 80.0
+offset_right = 200.0
+offset_bottom = 110.0
+text = "Throttle: 0%"
+
+[node name="ControlsLabel" type="Label" parent="UI/HUD"]
+offset_left = 20.0
+offset_top = 650.0
+offset_right = 500.0
+offset_bottom = 710.0
+text = "WASD: Pitch/Roll | Arrows: Fine control | Shift: Throttle Up | Space: Throttle Down | ESC: Restart"
