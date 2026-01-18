@@ -1,0 +1,176 @@
+[gd_scene load_steps=20 format=3 uid="uid://cmultiplayer_plane"]
+
+[ext_resource type="Script" path="res://scripts/plane_controller.gd" id="1_plane"]
+[ext_resource type="Script" path="res://scripts/camera_controller.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/yoke_controller.gd" id="3_yoke"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(1.5, 0.8, 5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plane"]
+albedo_color = Color(0.9, 0.2, 0.1, 1)
+metallic = 0.3
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_wings"]
+size = Vector3(8, 0.1, 1.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wings"]
+albedo_color = Color(0.8, 0.15, 0.1, 1)
+metallic = 0.3
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_tail"]
+size = Vector3(2, 0.1, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vstab"]
+size = Vector3(0.1, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_plane"]
+size = Vector3(8, 1, 5)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_pontoon"]
+radius = 0.4
+height = 4.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pontoon"]
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+metallic = 0.2
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_strut"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_strut"]
+albedo_color = Color(0.3, 0.3, 0.3, 1)
+metallic = 0.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_spinner"]
+top_radius = 0.02
+bottom_radius = 0.25
+height = 0.4
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_propeller_blade"]
+radius = 0.08
+height = 1.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_propeller"]
+albedo_color = Color(0.15, 0.15, 0.15, 1)
+metallic = 0.6
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spinner"]
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+metallic = 0.7
+roughness = 0.2
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_1"]
+properties/0/path = NodePath(".:position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:rotation")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:velocity")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:throttle")
+properties/3/spawn = true
+properties/3/replication_mode = 1
+properties/4/path = NodePath(".:engine_on")
+properties/4/spawn = true
+properties/4/replication_mode = 1
+properties/5/path = NodePath(".:is_crashed")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:current_speed")
+properties/6/spawn = true
+properties/6/replication_mode = 1
+
+[node name="MultiplayerPlane" type="CharacterBody3D"]
+script = ExtResource("1_plane")
+
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_1")
+
+[node name="PlaneMesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_body")
+surface_material_override/0 = SubResource("StandardMaterial3D_plane")
+
+[node name="Wings" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
+mesh = SubResource("BoxMesh_wings")
+surface_material_override/0 = SubResource("StandardMaterial3D_wings")
+
+[node name="Tail" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 2.2)
+mesh = SubResource("BoxMesh_tail")
+surface_material_override/0 = SubResource("StandardMaterial3D_wings")
+
+[node name="VStab" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 2.2)
+mesh = SubResource("BoxMesh_vstab")
+surface_material_override/0 = SubResource("StandardMaterial3D_wings")
+
+[node name="LeftPontoon" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -1.5, -1.5, 0)
+mesh = SubResource("CapsuleMesh_pontoon")
+surface_material_override/0 = SubResource("StandardMaterial3D_pontoon")
+
+[node name="RightPontoon" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 1.5, -1.5, 0)
+mesh = SubResource("CapsuleMesh_pontoon")
+surface_material_override/0 = SubResource("StandardMaterial3D_pontoon")
+
+[node name="StrutFL" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.7, -1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="StrutFR" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.7, -1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="StrutBL" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.7, 1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="StrutBR" type="MeshInstance3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.7, 1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="Propeller" type="Node3D" parent="PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.7)
+
+[node name="Spinner" type="MeshInstance3D" parent="PlaneMesh/Propeller"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.35)
+mesh = SubResource("CylinderMesh_spinner")
+surface_material_override/0 = SubResource("StandardMaterial3D_spinner")
+
+[node name="Blade1" type="MeshInstance3D" parent="PlaneMesh/Propeller"]
+transform = Transform3D(1.932, 0, 0.078, 0, 1, 0, -0.518, 0, 0.29, 0, 0.7, 0)
+mesh = SubResource("CapsuleMesh_propeller_blade")
+surface_material_override/0 = SubResource("StandardMaterial3D_propeller")
+
+[node name="Blade2" type="MeshInstance3D" parent="PlaneMesh/Propeller"]
+transform = Transform3D(1.932, 0, -0.078, 0, -1, 0, -0.518, 0, -0.29, 0, -0.7, 0)
+mesh = SubResource("CapsuleMesh_propeller_blade")
+surface_material_override/0 = SubResource("StandardMaterial3D_propeller")
+
+[node name="EngineSound" type="AudioStreamPlayer3D" parent="."]
+max_db = 10.0
+unit_size = 50.0
+
+[node name="PlaneCollider" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_plane")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.17, 0, -0.17, 0.98, 0, 3, 10)
+script = ExtResource("2_camera")

@@ -3,12 +3,33 @@
 [ext_resource type="Script" path="res://scripts/game_manager.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/plane_controller.gd" id="2_plane"]
 [ext_resource type="Script" path="res://scripts/camera_controller.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="4_player"]
+[ext_resource type="Shader" path="res://shaders/water.gdshader" id="5_water"]
+[ext_resource type="Shader" path="res://shaders/grass_ground.gdshader" id="6_grass"]
+[ext_resource type="Script" path="res://scripts/yoke_controller.gd" id="7_yoke"]
+[ext_resource type="Script" path="res://scripts/terrain_generator.gd" id="8_terrain"]
+[ext_resource type="Script" path="res://scripts/obstacle_spawner.gd" id="9_obstacles"]
+[ext_resource type="Shader" path="res://shaders/cloud.gdshader" id="10_cloud"]
+[ext_resource type="Script" path="res://scripts/cloud_controller.gd" id="11_cloudctrl"]
+[ext_resource type="Script" path="res://scripts/weather_manager.gd" id="12_weather"]
+[ext_resource type="Script" path="res://scripts/time_manager.gd" id="13_time"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cloud"]
+render_priority = 0
+shader = ExtResource("10_cloud")
+shader_parameter/cloud_color = Color(1.0, 1.0, 1.0, 0.85)
+shader_parameter/cloud_speed = 0.03
+shader_parameter/noise_scale = 3.0
+shader_parameter/edge_softness = 1.2
+shader_parameter/puffiness = 0.5
+shader_parameter/brightness = 1.0
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
-sky_top_color = Color(0.2, 0.4, 0.8, 1)
-sky_horizon_color = Color(0.6, 0.7, 0.9, 1)
-ground_bottom_color = Color(0.1, 0.2, 0.1, 1)
-ground_horizon_color = Color(0.3, 0.4, 0.3, 1)
+sky_top_color = Color(0.3, 0.5, 0.9, 1)
+sky_horizon_color = Color(0.7, 0.8, 1.0, 1)
+ground_bottom_color = Color(0.15, 0.25, 0.15, 1)
+ground_horizon_color = Color(0.4, 0.5, 0.4, 1)
+sun_angle_max = 45.0
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("ProceduralSkyMaterial_1")
@@ -17,29 +38,47 @@ sky_material = SubResource("ProceduralSkyMaterial_1")
 background_mode = 2
 sky = SubResource("Sky_1")
 ambient_light_source = 2
-ambient_light_color = Color(0.8, 0.85, 0.9, 1)
-ambient_light_energy = 0.5
+ambient_light_color = Color(0.85, 0.9, 0.95, 1)
+ambient_light_energy = 0.6
+fog_enabled = true
+fog_light_color = Color(0.7, 0.8, 0.9, 1)
+fog_density = 0.0004
+fog_aerial_perspective = 0.3
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-size = Vector2(2000, 2000)
+size = Vector2(4000, 4000)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
-albedo_color = Color(0.2, 0.5, 0.2, 1)
+albedo_color = Color(0.25, 0.55, 0.25, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grass"]
+render_priority = 0
+shader = ExtResource("6_grass")
+shader_parameter/grass_color_1 = Color(0.15, 0.5, 0.1, 1)
+shader_parameter/grass_color_2 = Color(0.2, 0.6, 0.15, 1)
+shader_parameter/grass_color_3 = Color(0.1, 0.4, 0.08, 1)
+shader_parameter/noise_scale = 0.02
+shader_parameter/detail_scale = 0.1
+shader_parameter/roughness = 0.9
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(2000, 1, 2000)
+size = Vector3(4000, 1, 4000)
 
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
 size = Vector3(1.5, 0.8, 5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_plane"]
-albedo_color = Color(0.8, 0.1, 0.1, 1)
+albedo_color = Color(0.9, 0.2, 0.1, 1)
+metallic = 0.3
+roughness = 0.5
 
 [sub_resource type="BoxMesh" id="BoxMesh_wings"]
 size = Vector3(8, 0.1, 1.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wings"]
-albedo_color = Color(0.7, 0.1, 0.1, 1)
+albedo_color = Color(0.8, 0.15, 0.1, 1)
+metallic = 0.3
+roughness = 0.5
 
 [sub_resource type="BoxMesh" id="BoxMesh_tail"]
 size = Vector3(2, 0.1, 0.8)
@@ -50,29 +89,994 @@ size = Vector3(0.1, 1, 0.8)
 [sub_resource type="BoxShape3D" id="BoxShape3D_plane"]
 size = Vector3(8, 1, 5)
 
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_pontoon"]
+radius = 0.4
+height = 4.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pontoon"]
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+metallic = 0.2
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_strut"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_strut"]
+albedo_color = Color(0.3, 0.3, 0.3, 1)
+metallic = 0.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_propeller_hub"]
+top_radius = 0.08
+bottom_radius = 0.25
+height = 0.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_spinner"]
+top_radius = 0.02
+bottom_radius = 0.25
+height = 0.4
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_propeller_blade"]
+radius = 0.08
+height = 1.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_propeller"]
+albedo_color = Color(0.15, 0.15, 0.15, 1)
+metallic = 0.6
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spinner"]
+albedo_color = Color(0.85, 0.85, 0.85, 1)
+metallic = 0.7
+roughness = 0.2
+
+[sub_resource type="BoxMesh" id="BoxMesh_runway"]
+size = Vector3(20, 0.1, 200)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_runway"]
+albedo_color = Color(0.3, 0.3, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_stripe"]
+size = Vector3(1, 0.15, 8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stripe"]
+albedo_color = Color(1, 1, 1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gridline"]
+size = Vector3(1, 0.1, 4000)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gridline"]
+albedo_color = Color(0.15, 0.35, 0.15, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tower"]
+top_radius = 3.0
+bottom_radius = 5.0
+height = 80.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tower_red"]
+albedo_color = Color(0.9, 0.2, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tower_blue"]
+albedo_color = Color(0.2, 0.4, 0.9, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tower_yellow"]
+albedo_color = Color(0.9, 0.8, 0.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tower_orange"]
+albedo_color = Color(0.95, 0.5, 0.1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ring"]
+top_radius = 15.0
+bottom_radius = 15.0
+height = 2.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ring"]
+albedo_color = Color(1.0, 0.8, 0.0, 1)
+emission_enabled = true
+emission = Color(1.0, 0.7, 0.0, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ring_area"]
+height = 5.0
+radius = 12.0
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_head"]
+size = Vector3(0.8, 0.8, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_skin"]
+albedo_color = Color(0.96, 0.8, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_torso"]
+size = Vector3(1.0, 1.2, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shirt"]
+albedo_color = Color(0.1, 0.4, 0.8, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arm"]
+size = Vector3(0.4, 1.0, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_leg"]
+size = Vector3(0.4, 0.9, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pants"]
+albedo_color = Color(0.15, 0.35, 0.15, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_mountain"]
+top_radius = 5.0
+bottom_radius = 80.0
+height = 150.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mountain"]
+albedo_color = Color(0.4, 0.35, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_snow"]
+albedo_color = Color(0.95, 0.97, 1.0, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tree_trunk"]
+top_radius = 0.3
+bottom_radius = 0.5
+height = 4.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bark"]
+albedo_color = Color(0.35, 0.2, 0.1, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tree_leaves"]
+top_radius = 0.1
+bottom_radius = 3.0
+height = 6.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_leaves"]
+albedo_color = Color(0.15, 0.45, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_shop_wall"]
+size = Vector3(25, 16, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shop"]
+albedo_color = Color(0.6, 0.5, 0.4, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_shop_roof"]
+size = Vector3(27, 0.5, 20)
+
+[sub_resource type="BoxMesh" id="BoxMesh_shop_floor"]
+size = Vector3(25, 0.2, 18)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shop_floor"]
+albedo_color = Color(0.4, 0.4, 0.45, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_shop_area"]
+size = Vector3(20, 10, 15)
+
+[sub_resource type="SphereMesh" id="SphereMesh_cloud"]
+radius = 20.0
+height = 12.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cloud"]
+albedo_color = Color(1.0, 1.0, 1.0, 0.9)
+transparency = 1
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_lake"]
+size = Vector2(160, 160)
+subdivide_width = 32
+subdivide_depth = 32
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_water"]
+render_priority = 0
+shader = ExtResource("5_water")
+shader_parameter/water_color = Color(0.15, 0.45, 0.75, 0.9)
+shader_parameter/wave_speed = 1.2
+shader_parameter/wave_height = 0.15
+shader_parameter/wave_frequency = 2.0
+shader_parameter/metallic = 0.7
+shader_parameter/roughness = 0.05
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yoke_column"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.35
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yoke"]
+albedo_color = Color(0.2, 0.2, 0.2, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_yoke_bar"]
+size = Vector3(0.35, 0.025, 0.025)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yoke_arm"]
+size = Vector3(0.025, 0.12, 0.025)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yoke_grip"]
+top_radius = 0.018
+bottom_radius = 0.018
+height = 0.07
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grip"]
+albedo_color = Color(0.15, 0.15, 0.15, 1)
+roughness = 0.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_dashboard"]
+size = Vector3(0.9, 0.35, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dashboard"]
+albedo_color = Color(0.12, 0.12, 0.14, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_cockpit_frame"]
+size = Vector3(0.06, 0.5, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cockpit_frame"]
+albedo_color = Color(0.25, 0.25, 0.28, 1)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_cockpit_top"]
+size = Vector3(1.2, 0.06, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cockpit_cowling"]
+size = Vector3(1.0, 0.12, 0.25)
+
 [node name="Main" type="Node3D"]
 script = ExtResource("1_game")
+
+[node name="RestartTimer" type="Timer" parent="."]
+wait_time = 3.0
+one_shot = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_1")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 50, 0)
-light_energy = 1.2
+light_energy = 1.3
 shadow_enabled = true
 
-[node name="Ground" type="StaticBody3D" parent="."]
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.866, 0.5, 0, -0.5, 0.866, 0, 50, 0)
+light_color = Color(0.7, 0.75, 0.9, 1)
+light_energy = 0.0
+shadow_enabled = false
 
-[node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("PlaneMesh_ground")
-surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+[node name="TimeManager" type="Node" parent="."]
+script = ExtResource("13_time")
 
-[node name="GroundCollider" type="CollisionShape3D" parent="Ground"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-shape = SubResource("BoxShape3D_ground")
+[node name="WeatherManager" type="Node" parent="."]
+script = ExtResource("12_weather")
+
+[node name="CloudController" type="Node3D" parent="."]
+script = ExtResource("11_cloudctrl")
+
+[node name="Ground" type="Node3D" parent="."]
+script = ExtResource("8_terrain")
+
+[node name="Runway" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("BoxMesh_runway")
+surface_material_override/0 = SubResource("StandardMaterial3D_runway")
+
+[node name="Stripe1" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -80)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe2" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -60)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe3" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -40)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe4" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -20)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe5" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe6" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 20)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe7" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 40)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe8" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 60)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="Stripe9" type="MeshInstance3D" parent="Ground/Runway"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 80)
+mesh = SubResource("BoxMesh_stripe")
+surface_material_override/0 = SubResource("StandardMaterial3D_stripe")
+
+[node name="ObstacleSpawner" type="Node3D" parent="."]
+script = ExtResource("9_obstacles")
+
+[node name="Landmarks" type="Node3D" parent="."]
+
+[node name="Tower1" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 40, -400)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_red")
+
+[node name="Tower2" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 40, -400)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_blue")
+
+[node name="Tower3" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 40, 400)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_yellow")
+
+[node name="Tower4" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 40, 400)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_orange")
+
+[node name="Tower5" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, -800)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_red")
+
+[node name="Tower6" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 800)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_blue")
+
+[node name="Tower7" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -800, 40, 0)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_yellow")
+
+[node name="Tower8" type="MeshInstance3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 800, 40, 0)
+mesh = SubResource("CylinderMesh_tower")
+surface_material_override/0 = SubResource("StandardMaterial3D_tower_orange")
+
+[node name="Ring1" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 100, -300)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring1"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring1"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring1/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring2" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 200, 120, -600)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring2"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring2"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring2/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring3" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -200, 130, -900)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring3"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring3"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring3/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring4" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 500, 140, 300)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring4"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring4"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring4/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring5" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -600, 110, 500)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring5"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring5"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring5/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring6" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 700, 100, -400)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring6"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring6"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring6/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring7" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -500, 150, -700)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring7"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring7"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring7/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring8" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 300, 120, 800)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring8"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring8"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring8/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring9" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -800, 130, 0)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring9"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring9"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring9/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring10" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 900, 160, 600)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring10"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring10"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring10/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring11" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -400, 100, 900)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring11"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring11"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring11/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Ring12" type="Node3D" parent="Landmarks"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 180, 0)
+
+[node name="RingMesh" type="MeshInstance3D" parent="Landmarks/Ring12"]
+mesh = SubResource("CylinderMesh_ring")
+surface_material_override/0 = SubResource("StandardMaterial3D_ring")
+
+[node name="RingArea" type="Area3D" parent="Landmarks/Ring12"]
+
+[node name="RingCollider" type="CollisionShape3D" parent="Landmarks/Ring12/RingArea"]
+shape = SubResource("CylinderShape3D_ring_area")
+
+[node name="Terrain" type="Node3D" parent="."]
+
+[node name="Forest" type="Node3D" parent="Terrain"]
+
+[node name="Tree1" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50, 0, 100)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree2" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -70, 0, 120)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree3" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -30, 0, 80)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree4" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -90, 0, 60)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree5" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -120, 0, 40)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree6" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -150, 0, 30)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree7" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -200, 0, 20)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree7"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree8" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -250, 0, 30)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree8"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree9" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -300, 0, 50)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree9"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree10" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -350, 0, 80)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree10"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree11" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -380, 0, 120)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree12" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -400, 0, 180)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree12"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree13" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -410, 0, 250)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree13"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree14" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -400, 0, 320)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree14"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree15" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -370, 0, 380)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree15"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree15"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree16" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -300, 0, 400)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree16"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree17" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -220, 0, 410)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree17"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree18" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -150, 0, 400)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree18"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree19" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0, 380)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree19"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree19"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree20" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -20, 0, 350)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree20"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree21" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 10, 0, 300)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree21"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree22" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 240)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree22"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree23" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 15, 0, 180)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree23"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree23"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree24" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 130)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree24"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree25" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 50)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree25"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree26" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -320, 0, 100)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree26"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree27" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -340, 0, 160)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree27"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree27"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree28" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -360, 0, 240)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree29" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -350, 0, 300)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree29"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree30" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -280, 0, 350)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree30"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree31" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -180, 0, 380)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree31"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree31"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree32" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -100, 0, 360)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree32"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree33" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -40, 0, 320)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree33"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree34" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 260)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree34"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Tree35" type="Node3D" parent="Terrain/Forest"]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -25, 0, 200)
+[node name="Trunk" type="MeshInstance3D" parent="Terrain/Forest/Tree35"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+mesh = SubResource("CylinderMesh_tree_trunk")
+surface_material_override/0 = SubResource("StandardMaterial3D_bark")
+[node name="Leaves" type="MeshInstance3D" parent="Terrain/Forest/Tree35"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+mesh = SubResource("CylinderMesh_tree_leaves")
+surface_material_override/0 = SubResource("StandardMaterial3D_leaves")
+
+[node name="Clouds" type="Node3D" parent="Terrain"]
+
+[node name="Cloud1" type="Node3D" parent="Terrain/Clouds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 120, -100)
+
+[node name="Part1" type="MeshInstance3D" parent="Terrain/Clouds/Cloud1"]
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part2" type="MeshInstance3D" parent="Terrain/Clouds/Cloud1"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 25, -3, 5)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part3" type="MeshInstance3D" parent="Terrain/Clouds/Cloud1"]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -20, -2, -5)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Cloud2" type="Node3D" parent="Terrain/Clouds"]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -200, 150, -250)
+
+[node name="Part1" type="MeshInstance3D" parent="Terrain/Clouds/Cloud2"]
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part2" type="MeshInstance3D" parent="Terrain/Clouds/Cloud2"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 30, -2, 0)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part3" type="MeshInstance3D" parent="Terrain/Clouds/Cloud2"]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -25, -3, 8)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Cloud3" type="Node3D" parent="Terrain/Clouds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 250, 100, 150)
+
+[node name="Part1" type="MeshInstance3D" parent="Terrain/Clouds/Cloud3"]
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part2" type="MeshInstance3D" parent="Terrain/Clouds/Cloud3"]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 22, -4, -6)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Cloud4" type="Node3D" parent="Terrain/Clouds"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -100, 130, 300)
+
+[node name="Part1" type="MeshInstance3D" parent="Terrain/Clouds/Cloud4"]
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part2" type="MeshInstance3D" parent="Terrain/Clouds/Cloud4"]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 28, -2, 3)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part3" type="MeshInstance3D" parent="Terrain/Clouds/Cloud4"]
+transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, -18, -3, -4)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Cloud5" type="Node3D" parent="Terrain/Clouds"]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 140, -400)
+
+[node name="Part1" type="MeshInstance3D" parent="Terrain/Clouds/Cloud5"]
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part2" type="MeshInstance3D" parent="Terrain/Clouds/Cloud5"]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 26, -3, 4)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part3" type="MeshInstance3D" parent="Terrain/Clouds/Cloud5"]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -22, -2, -6)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Cloud6" type="Node3D" parent="Terrain/Clouds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 350, 110, -50)
+
+[node name="Part1" type="MeshInstance3D" parent="Terrain/Clouds/Cloud6"]
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
+
+[node name="Part2" type="MeshInstance3D" parent="Terrain/Clouds/Cloud6"]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 20, -4, 0)
+mesh = SubResource("SphereMesh_cloud")
+surface_material_override/0 = SubResource("ShaderMaterial_cloud")
 
 [node name="Plane" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 50, 0)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 5, 0)
 script = ExtResource("2_plane")
 
 [node name="PlaneMesh" type="MeshInstance3D" parent="Plane"]
@@ -94,6 +1098,63 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 2.2)
 mesh = SubResource("BoxMesh_vstab")
 surface_material_override/0 = SubResource("StandardMaterial3D_wings")
 
+[node name="LeftPontoon" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -1.5, -1.5, 0)
+mesh = SubResource("CapsuleMesh_pontoon")
+surface_material_override/0 = SubResource("StandardMaterial3D_pontoon")
+
+[node name="RightPontoon" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 1.5, -1.5, 0)
+mesh = SubResource("CapsuleMesh_pontoon")
+surface_material_override/0 = SubResource("StandardMaterial3D_pontoon")
+
+[node name="StrutFL" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.7, -1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="StrutFR" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.7, -1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="StrutBL" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.7, 1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="StrutBR" type="MeshInstance3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -0.7, 1)
+mesh = SubResource("CylinderMesh_strut")
+surface_material_override/0 = SubResource("StandardMaterial3D_strut")
+
+[node name="Propeller" type="Node3D" parent="Plane/PlaneMesh"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.7)
+
+[node name="Spinner" type="MeshInstance3D" parent="Plane/PlaneMesh/Propeller"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.35)
+mesh = SubResource("CylinderMesh_spinner")
+surface_material_override/0 = SubResource("StandardMaterial3D_spinner")
+
+[node name="Hub" type="MeshInstance3D" parent="Plane/PlaneMesh/Propeller"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+mesh = SubResource("CylinderMesh_propeller_hub")
+surface_material_override/0 = SubResource("StandardMaterial3D_propeller")
+
+[node name="Blade1" type="MeshInstance3D" parent="Plane/PlaneMesh/Propeller"]
+transform = Transform3D(1.932, 0, 0.078, 0, 1, 0, -0.518, 0, 0.29, 0, 0.7, 0)
+mesh = SubResource("CapsuleMesh_propeller_blade")
+surface_material_override/0 = SubResource("StandardMaterial3D_propeller")
+
+[node name="Blade2" type="MeshInstance3D" parent="Plane/PlaneMesh/Propeller"]
+transform = Transform3D(1.932, 0, -0.078, 0, -1, 0, -0.518, 0, -0.29, 0, -0.7, 0)
+mesh = SubResource("CapsuleMesh_propeller_blade")
+surface_material_override/0 = SubResource("StandardMaterial3D_propeller")
+
+[node name="EngineSound" type="AudioStreamPlayer3D" parent="Plane"]
+max_db = 10.0
+unit_size = 50.0
+
 [node name="PlaneCollider" type="CollisionShape3D" parent="Plane"]
 shape = SubResource("BoxShape3D_plane")
 
@@ -102,6 +1163,149 @@ shape = SubResource("BoxShape3D_plane")
 [node name="Camera3D" type="Camera3D" parent="Plane/CameraPivot"]
 transform = Transform3D(1, 0, 0, 0, 0.98, 0.17, 0, -0.17, 0.98, 0, 3, 10)
 script = ExtResource("3_camera")
+
+[node name="Cockpit" type="Node3D" parent="Plane"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, -0.5)
+
+[node name="CockpitCamera" type="Camera3D" parent="Plane/Cockpit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+fov = 75.0
+
+[node name="YokeAssembly" type="Node3D" parent="Plane/Cockpit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -0.55)
+script = ExtResource("7_yoke")
+
+[node name="YokeColumn" type="MeshInstance3D" parent="Plane/Cockpit/YokeAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("CylinderMesh_yoke_column")
+surface_material_override/0 = SubResource("StandardMaterial3D_yoke")
+
+[node name="YokePivot" type="Node3D" parent="Plane/Cockpit/YokeAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+
+[node name="YokeBody" type="Node3D" parent="Plane/Cockpit/YokeAssembly/YokePivot"]
+
+[node name="YokeBar" type="MeshInstance3D" parent="Plane/Cockpit/YokeAssembly/YokePivot/YokeBody"]
+mesh = SubResource("BoxMesh_yoke_bar")
+surface_material_override/0 = SubResource("StandardMaterial3D_yoke")
+
+[node name="LeftArm" type="MeshInstance3D" parent="Plane/Cockpit/YokeAssembly/YokePivot/YokeBody"]
+transform = Transform3D(0.97, 0, 0.26, 0, 1, 0, -0.26, 0, 0.97, -0.16, -0.05, 0)
+mesh = SubResource("BoxMesh_yoke_arm")
+surface_material_override/0 = SubResource("StandardMaterial3D_yoke")
+
+[node name="RightArm" type="MeshInstance3D" parent="Plane/Cockpit/YokeAssembly/YokePivot/YokeBody"]
+transform = Transform3D(0.97, 0, -0.26, 0, 1, 0, 0.26, 0, 0.97, 0.16, -0.05, 0)
+mesh = SubResource("BoxMesh_yoke_arm")
+surface_material_override/0 = SubResource("StandardMaterial3D_yoke")
+
+[node name="LeftGrip" type="MeshInstance3D" parent="Plane/Cockpit/YokeAssembly/YokePivot/YokeBody"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.19, -0.1, 0)
+mesh = SubResource("CylinderMesh_yoke_grip")
+surface_material_override/0 = SubResource("StandardMaterial3D_grip")
+
+[node name="RightGrip" type="MeshInstance3D" parent="Plane/Cockpit/YokeAssembly/YokePivot/YokeBody"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.19, -0.1, 0)
+mesh = SubResource("CylinderMesh_yoke_grip")
+surface_material_override/0 = SubResource("StandardMaterial3D_grip")
+
+[node name="Dashboard" type="Node3D" parent="Plane/Cockpit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, -0.75)
+
+[node name="DashPanel" type="MeshInstance3D" parent="Plane/Cockpit/Dashboard"]
+mesh = SubResource("BoxMesh_dashboard")
+surface_material_override/0 = SubResource("StandardMaterial3D_dashboard")
+
+[node name="SpeedLabel" type="Label3D" parent="Plane/Cockpit/Dashboard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.08, 0.04)
+pixel_size = 0.002
+text = "SPD: 0"
+font_size = 32
+outline_size = 4
+modulate = Color(0, 1, 0.5, 1)
+
+[node name="AltLabel" type="Label3D" parent="Plane/Cockpit/Dashboard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.08, 0.04)
+pixel_size = 0.002
+text = "ALT: 0"
+font_size = 32
+outline_size = 4
+modulate = Color(0, 1, 0.5, 1)
+
+[node name="ThrottleLabel" type="Label3D" parent="Plane/Cockpit/Dashboard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0.04)
+pixel_size = 0.002
+text = "THR: 0%"
+font_size = 28
+outline_size = 4
+modulate = Color(1, 0.8, 0, 1)
+
+[node name="CockpitFrame" type="Node3D" parent="Plane/Cockpit"]
+
+[node name="LeftPillar" type="MeshInstance3D" parent="Plane/Cockpit/CockpitFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.25, -0.6)
+mesh = SubResource("BoxMesh_cockpit_frame")
+surface_material_override/0 = SubResource("StandardMaterial3D_cockpit_frame")
+
+[node name="RightPillar" type="MeshInstance3D" parent="Plane/Cockpit/CockpitFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.25, -0.6)
+mesh = SubResource("BoxMesh_cockpit_frame")
+surface_material_override/0 = SubResource("StandardMaterial3D_cockpit_frame")
+
+[node name="TopFrame" type="MeshInstance3D" parent="Plane/Cockpit/CockpitFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.6)
+mesh = SubResource("BoxMesh_cockpit_top")
+surface_material_override/0 = SubResource("StandardMaterial3D_cockpit_frame")
+
+[node name="Cowling" type="MeshInstance3D" parent="Plane/Cockpit/CockpitFrame"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -0.85)
+mesh = SubResource("BoxMesh_cockpit_cowling")
+surface_material_override/0 = SubResource("StandardMaterial3D_cockpit_frame")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 2, 0)
+script = ExtResource("4_player")
+
+[node name="PlayerBody" type="Node3D" parent="Player"]
+
+[node name="Head" type="MeshInstance3D" parent="Player/PlayerBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("BoxMesh_head")
+surface_material_override/0 = SubResource("StandardMaterial3D_skin")
+
+[node name="Torso" type="MeshInstance3D" parent="Player/PlayerBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("BoxMesh_torso")
+surface_material_override/0 = SubResource("StandardMaterial3D_shirt")
+
+[node name="LeftArm" type="MeshInstance3D" parent="Player/PlayerBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, -0.05, 0)
+mesh = SubResource("BoxMesh_arm")
+surface_material_override/0 = SubResource("StandardMaterial3D_skin")
+
+[node name="RightArm" type="MeshInstance3D" parent="Player/PlayerBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, -0.05, 0)
+mesh = SubResource("BoxMesh_arm")
+surface_material_override/0 = SubResource("StandardMaterial3D_skin")
+
+[node name="LeftLeg" type="MeshInstance3D" parent="Player/PlayerBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, -0.65, 0)
+mesh = SubResource("BoxMesh_leg")
+surface_material_override/0 = SubResource("StandardMaterial3D_pants")
+
+[node name="RightLeg" type="MeshInstance3D" parent="Player/PlayerBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, -0.65, 0)
+mesh = SubResource("BoxMesh_leg")
+surface_material_override/0 = SubResource("StandardMaterial3D_pants")
+
+[node name="PlayerCollider" type="CollisionShape3D" parent="Player"]
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="CameraPivot" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.17, 0, -0.17, 0.98, 0, 1, 4)
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -132,9 +1336,130 @@ offset_right = 200.0
 offset_bottom = 110.0
 text = "Throttle: 0%"
 
+[node name="CurrencyLabel" type="Label" parent="UI/HUD"]
+offset_left = 20.0
+offset_top = 110.0
+offset_right = 200.0
+offset_bottom = 140.0
+text = "FC: 0"
+
+[node name="ScoreLabel" type="Label" parent="UI/HUD"]
+offset_left = 20.0
+offset_top = 140.0
+offset_right = 250.0
+offset_bottom = 170.0
+text = "Score: 0 | Rings: 0"
+
 [node name="ControlsLabel" type="Label" parent="UI/HUD"]
 offset_left = 20.0
 offset_top = 650.0
 offset_right = 500.0
 offset_bottom = 710.0
 text = "WASD: Pitch/Roll | Arrows: Fine control | Shift: Throttle Up | Space: Throttle Down | ESC: Restart"
+
+[node name="ShopUI" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="Panel" parent="UI/ShopUI"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -450.0
+offset_top = -300.0
+offset_right = 450.0
+offset_bottom = 300.0
+
+[node name="TitleLabel" type="Label" parent="UI/ShopUI/Panel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 10.0
+offset_right = 880.0
+offset_bottom = 50.0
+text = "PLANE SHOP - Press E to close"
+horizontal_alignment = 1
+
+[node name="CurrencyShopLabel" type="Label" parent="UI/ShopUI/Panel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 50.0
+offset_right = 880.0
+offset_bottom = 80.0
+text = "Your Flight Coins: 0 FC"
+horizontal_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="UI/ShopUI/Panel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 90.0
+offset_right = 880.0
+offset_bottom = 580.0
+
+[node name="PlaneGrid" type="GridContainer" parent="UI/ShopUI/Panel/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 4
+
+[node name="ShopBuilding" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, -50)
+
+[node name="Floor" type="MeshInstance3D" parent="ShopBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("BoxMesh_shop_floor")
+surface_material_override/0 = SubResource("StandardMaterial3D_shop_floor")
+
+[node name="BackWall" type="MeshInstance3D" parent="ShopBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 9)
+mesh = SubResource("BoxMesh_shop_wall")
+surface_material_override/0 = SubResource("StandardMaterial3D_shop")
+
+[node name="LeftWall" type="MeshInstance3D" parent="ShopBuilding"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.5, 8, 0)
+mesh = SubResource("BoxMesh_shop_wall")
+surface_material_override/0 = SubResource("StandardMaterial3D_shop")
+
+[node name="RightWall" type="MeshInstance3D" parent="ShopBuilding"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12.5, 8, 0)
+mesh = SubResource("BoxMesh_shop_wall")
+surface_material_override/0 = SubResource("StandardMaterial3D_shop")
+
+[node name="Roof" type="MeshInstance3D" parent="ShopBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16, 0)
+mesh = SubResource("BoxMesh_shop_roof")
+surface_material_override/0 = SubResource("StandardMaterial3D_shop")
+
+[node name="ShopSign" type="Label3D" parent="ShopBuilding"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, -10)
+pixel_size = 0.05
+text = "PLANE SHOP"
+font_size = 64
+outline_size = 8
+modulate = Color(1, 0.9, 0.2, 1)
+
+[node name="ShopArea" type="Area3D" parent="ShopBuilding"]
+
+[node name="ShopAreaCollider" type="CollisionShape3D" parent="ShopBuilding/ShopArea"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+shape = SubResource("BoxShape3D_shop_area")
+
+[connection signal="timeout" from="RestartTimer" to="." method="_on_restart_timer_timeout"]
+[connection signal="body_entered" from="ShopBuilding/ShopArea" to="." method="_on_shop_area_body_entered"]
+[connection signal="body_exited" from="ShopBuilding/ShopArea" to="." method="_on_shop_area_body_exited"]
+[connection signal="body_entered" from="Landmarks/Ring1/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring2/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring3/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring4/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring5/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring6/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring7/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring8/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring9/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring10/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring11/RingArea" to="." method="_on_ring_body_entered"]
+[connection signal="body_entered" from="Landmarks/Ring12/RingArea" to="." method="_on_ring_body_entered"]

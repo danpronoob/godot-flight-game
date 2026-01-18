@@ -1,0 +1,149 @@
+[gd_scene load_steps=2 format=3 uid="uid://clobby123"]
+
+[ext_resource type="Script" path="res://scripts/lobby_ui.gd" id="1_lobby"]
+
+[node name="LobbyUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lobby")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="HostJoinPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -200.0
+offset_right = 200.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HostJoinPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="TitleLabel" type="Label" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+text = "Multiplayer"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlayerNameLabel" type="Label" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+text = "Your Name:"
+
+[node name="PlayerNameInput" type="LineEdit" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+placeholder_text = "Enter your name"
+max_length = 20
+
+[node name="IPContainer" type="HBoxContainer" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+
+[node name="IPLabel" type="Label" parent="HostJoinPanel/VBoxContainer/IPContainer"]
+layout_mode = 2
+text = "IP Address:"
+
+[node name="IPInput" type="LineEdit" parent="HostJoinPanel/VBoxContainer/IPContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "127.0.0.1"
+
+[node name="PortContainer" type="HBoxContainer" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+
+[node name="PortLabel" type="Label" parent="HostJoinPanel/VBoxContainer/PortContainer"]
+layout_mode = 2
+text = "Port:"
+
+[node name="PortInput" type="LineEdit" parent="HostJoinPanel/VBoxContainer/PortContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "7777"
+max_length = 5
+
+[node name="ButtonContainer" type="HBoxContainer" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+
+[node name="HostButton" type="Button" parent="HostJoinPanel/VBoxContainer/ButtonContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Host Game"
+
+[node name="JoinButton" type="Button" parent="HostJoinPanel/VBoxContainer/ButtonContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Join Game"
+
+[node name="StatusLabel" type="Label" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="CloseButton" type="Button" parent="HostJoinPanel/VBoxContainer"]
+layout_mode = 2
+text = "Close"
+
+[node name="LobbyPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -200.0
+offset_right = 200.0
+offset_bottom = 200.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="LobbyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="TitleLabel" type="Label" parent="LobbyPanel/VBoxContainer"]
+layout_mode = 2
+text = "Lobby"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlayersLabel" type="Label" parent="LobbyPanel/VBoxContainer"]
+layout_mode = 2
+text = "Connected Players:"
+
+[node name="PlayerList" type="ItemList" parent="LobbyPanel/VBoxContainer"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+
+[node name="ButtonContainer" type="HBoxContainer" parent="LobbyPanel/VBoxContainer"]
+layout_mode = 2
+alignment = 1
+
+[node name="StartButton" type="Button" parent="LobbyPanel/VBoxContainer/ButtonContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Start Game"
+
+[node name="LeaveButton" type="Button" parent="LobbyPanel/VBoxContainer/ButtonContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Leave"
